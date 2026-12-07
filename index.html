@@ -42,6 +42,12 @@ main{padding:0 12px 16px;gap:12px}
 #url{display:none}
 }
 label.ck{display:inline-flex;gap:6px;align-items:center;margin-left:8px}
+/* 純圖模式：網址帶 ?img 時只顯示像素臉 */
+.imgonly body{background:var(--bg);min-height:100vh;display:flex;align-items:center;justify-content:center}
+.imgonly header,.imgonly .panel,.imgonly .stage .code,.imgonly .stage .row,.imgonly #url{display:none!important}
+.imgonly main{display:block;padding:0;max-width:none}
+.imgonly .stage{position:static!important;display:block!important;background:none;border:0;box-shadow:none;padding:0;border-radius:0}
+.imgonly #pv{width:min(94vw,94vh)!important;max-width:640px;height:auto;border:0;border-radius:0;margin:auto}
 </style>
 </head>
 <body>
@@ -199,8 +205,8 @@ function load(){const q=new URLSearchParams(location.search);
   if(q.has('h'))for(const k in D)if(q.has(k)){const v=Math.round(+q.get(k));if(!isNaN(v))S[k]=clamp(k,v)}
   const hs=location.hash.slice(1);
   if(/^\d+(-\d+)+$/.test(hs))hs.split('-').forEach((x,i)=>{const k=ORD[i];if(k)S[k]=clamp(k,+x-(OFF[k]||0))})}
-function link(){return location.href.split(/[?#]/)[0]+'#'+enc(S)}
-function save(){const c=enc(S);try{history.replaceState(null,'',location.pathname+location.search.replace(/.*/,'')+'#'+c)}catch(e){}
+function link(){return location.href.split(/[?#]/)[0]+'?img#'+enc(S)}
+function save(){const c=enc(S);try{history.replaceState(null,'',location.pathname+(IMG?'?img':'')+'#'+c)}catch(e){}
   $('#url').value=link();$('#code').textContent=`組合代碼 ${c.split('-').slice(0,5).join('-')}（基本組合共 2,475 種）`}
 const rgb=h=>{h=h.slice(1);if(h.length==3)h=h.replace(/./g,'$&$&');return[0,2,4].map(i=>parseInt(h.substr(i,2),16))};
 let WL=[],WK='';
@@ -241,6 +247,7 @@ $('#cp').onclick=async()=>{const u=link();try{await navigator.clipboard.writeTex
 $('#png').onclick=()=>{const o=document.createElement('canvas');o.width=o.height=512;const x=o.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage($('#pv'),0,0,512,512);o.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='face.png';a.click()})};
 $('#shuf').onclick=()=>{mk();WK='';update()};
 $('#url').onfocus=e=>e.target.select();
+const IMG=/[?&]img(=|&|$)/.test(location.search);document.documentElement.classList.toggle('imgonly',IMG);
 mk();load();update();
 addEventListener("hashchange",()=>{S={...D};load();update()});
 </script>
