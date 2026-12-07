@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大眾臉拼裝系統</title>
+<style>
+:root{--bg:#faf8f3;--pn:#fff;--tx:#2b2620;--mu:#8b857a;--ln:#e2ddd2;--rd:#c0392b;--sel:#f6dcd5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+header{max-width:1000px;margin:auto;padding:20px 16px 0}
+.crumb{font-size:13px;color:var(--mu)}h1{font-size:1.5rem;margin:4px 0 2px}.sub{margin:0 0 12px;color:var(--mu);font-size:13px}
+main{display:grid;gap:16px;padding:16px;max-width:1000px;margin:auto}
+@media(min-width:820px){main{grid-template-columns:minmax(300px,380px) 1fr;align-items:start}.stage{position:sticky;top:16px}}
+.stage,.panel{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:14px}
+#pv{width:100%;height:auto;display:block;image-rendering:pixelated;border:1px solid var(--ln);border-radius:6px}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px;margin-top:8px}
+.rowl{display:flex;gap:8px;align-items:center;margin-bottom:8px}.rowl>span{width:2.5em;flex:none;color:var(--mu);font-size:13px}.rowl .opts{flex:1}
+.code{margin:8px 0 0;font-size:13px;color:var(--mu)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button,select,input[type=text]{font:inherit;color:var(--tx);background:#fff;border:1px solid var(--ln);border-radius:6px;padding:6px 10px}
+button{cursor:pointer}button:hover{border-color:var(--rd)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--rd);outline-offset:1px}
+#url{width:100%;margin-top:10px;font-size:12px}
+.grp{margin-bottom:20px}h2{font-size:1.1rem;margin:0 0 8px}h2 small{font-weight:400;font-size:13px;color:var(--mu);margin-left:6px}
+.opts{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.opt{padding:0;overflow:hidden;text-align:left;background:#fff;border:1px solid var(--ln);border-radius:6px}
+.opt .hd{display:flex;justify-content:space-between;padding:2px 6px;font-size:12px;color:var(--mu)}.opt .hd i{font-style:normal}.opt .hd b{font-weight:400;color:var(--rd)}
+.opt canvas{width:100%;height:auto;display:block;image-rendering:pixelated}
+.opt[aria-pressed=true]{background:var(--sel);border-color:var(--rd)}
+.sl{display:grid;grid-template-columns:5.5em 1fr 3em;gap:8px;align-items:center;margin:6px 0}
+.sl input{width:100%;accent-color:var(--rd)}.sl output{text-align:right}
+#rnd{display:block;margin:0 0 10px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.tab[aria-pressed=true]{background:var(--rd);color:#fff;border-color:var(--rd)}
+@media(max-width:819px){
+main{padding:0 12px 16px;gap:12px}
+.stage{position:sticky;top:0;z-index:10;display:grid;grid-template-columns:104px 1fr;grid-template-rows:auto auto;gap:4px 10px;align-items:center;padding:8px;border-radius:0 0 10px 10px;box-shadow:0 3px 10px rgba(0,0,0,.12)}
+#pv{width:104px;grid-row:1/3}
+.stage .code{margin:0;font-size:11px;line-height:1.3;align-self:end}
+.stage .row{margin:0;gap:6px;align-self:start}
+.stage .row button{padding:4px 8px;font-size:13px}
+#url{display:none}
+}
+label.ck{display:inline-flex;gap:6px;align-items:center;margin-left:8px}
+</style>
+</head>
+<body>
+<header><div class="crumb">大眾臉工坊</div><h1>大眾臉拼裝系統</h1><p class="sub">自由組合頭、眼、鼻、口，查看哪些樣本共用同一張臉。</p></header>
+<main>
+  <section class="stage" aria-label="預覽">
+    <canvas id="pv" width="64" height="64" role="img" aria-label="目前組合的像素臉"></canvas><p id="code" class="code"></p>
+    <div class="row">
+      <button id="lady">仕女範例</button><button id="cp">複製連結</button><button id="png">下載 PNG</button><button id="rst">重設</button>
+    </div>
+    <input type="text" id="url" readonly aria-label="目前臉型的網址">
+  </section>
+  <section class="panel">
+    <p class="sub">「N 人」＝該類樣本中使用該零件的人數（武將（44 人）、文官（49 人）、長者（24 人）為參考站的實際人數，仕女為 12 位樣本）；網址 #頭-眼-鼻-口-色調 可直接分享。</p>
+        <div class="grp"><h2>頭<small>5 種</small></h2><div id="hs"></div></div>
+    <div class="grp"><h2>眼<small id="en">7 種</small></h2><div class="opts" id="es"></div></div>
+    <div class="grp"><h2>鼻<small id="nn">7 種</small></h2><div class="opts" id="ns"></div></div>
+    <div class="grp"><h2>口<small id="mn">7 種</small></h2><div class="opts" id="ms"></div></div>
+    <div class="grp"><h2>色調</h2><select id="pal" aria-label="色調"></select>
+      <label class="ck"><input type="checkbox" id="dth">抖動陰影</label></div>
+  </section>
+  <section class="panel" style="grid-column:1/-1"><h2>樣本牆<small>共用 n/4＝與目前組合相同的零件數</small></h2><button id="shuf">洗牌</button><div class="wall" id="wall"></div></section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const K=d=>`<path class="k" d="${d}"/>`,W=d=>`<path class="w" d="${d}"/><path class="m" d="${d}"/>`;
+const CAT=['武將','文官','長者','仕女'];
+// [臉部輪廓, 後方髮飾, 前方髮飾/帽, 鬍鬚]
+const H=[
+['ED','','',''],
+['ED','','',''],
+['ED','','',''],
+['ED','','',''],
+['ED','','',''],
+['ED','','',''],
+['ED','','',''],
+['ED','','',''],
+['ED','','',''],
+['ED','','',''],
+['ED','','',''],
+['ED','','',''],
+['ED','','',''],
+['ED','','',''],
+['ED','','',''],
+['BM','','',''],
+['BM','','',''],
+['BM','','',''],
+['BM','','',''],
+['BM','','',''],
+];
+// 眼睛：依上傳的 24×8 樣板逐像素取出（#=黑 W=白 .=透出膚色）
+const EL=['##.#.....','#####....','#.####...','#..#####.','#...#.###','.######.#','###W##W##','##.WW###.'];
+const ER=['...#.#.##','..#####.#','#####.#..','####.....','#.#......','######...','WW##W##..','..W###...'];
+const mir=a=>a.map(r=>[...r].reverse().join('')),clr=(a,rs)=>a.map((r,i)=>rs.includes(i)?'.'.repeat(9):r),nw=a=>a.map(r=>r.replace(/W/g,'#'));
+const EB0=[[EL,ER],[EL,mir(EL)],[clr(EL,[6,7]),clr(ER,[6,7])],[clr(EL,[0,1]),clr(ER,[0,1])],[nw(EL),nw(ER)]];
+const EB=EB0.map(e=>[...e,-12,3,-4]);
+// 仕女範例（由上傳的 48×48 肖像拆解：髮飾頭型、眼、鼻、口）；# 黑 o 膚 s 陰影 W 白
+const BMH={};
+const LB=["....ssoos#ssooss##sooss#sooss.....", "...#ssoos##ssss####sss##sooss#....", "..###sss#WW##############sss##W...", ".########W#WW#W#############W####.", "#######WW####W#W##########W#####so", "#####W##WW##############W##W######", ".#####WW#################WW######o", ".#########ooo#####################", ".W######ooooooo##o#s#####s#s#####o", "..W####o#oooooooo#ooo#s#s#ss#####s", "..####o#oooooooooooooo#soooss####o", "..#WW###oooooooooooooooooooss#####", "..####ooooooooooooooooooooooss###o", "..##W###ooooooooooooooooooooss####", "..#####oooooooooooooooooooooss###o", "..######ooooooooooooooooooooss####", "..####oooooooooooooooooooooooo##so", "..#####ooooooooooooooooooooooo####", "..####oooooooooooooooooooooooo#oso", "..###ooosooooooooooooooooooooo###.", "..###ooooooooooooooooooooooooo##s.", "..s###oooooooooooooooooooooooo###.", "..s###oooooooooooooooooooooooo##s.", "..s###oooooooooooooooooooooooo###.", "..s###ooooooooooooooooooooooos##s.", "..s###ooooooooooooooooooooooos###.", "..os##ooooooooooooooooooooooos#os.", "..oo##oooooooooooooooooooooos####.", "..#o##oooooooooooooooooooooos##os.", "..##o#oooooooooooooooooooooos####.", "..####oooooooooooooooooooooos##o..", "..#W#s#oooooooooooooooooooos####..", "..WW#s#sooooooooooooooooooos#o#...", "...W#sosooooooooooooooooooo####...", ".....sos#ooooooooooooooooos#so....", "......sos#oooooooooooooooo####....", "........os#oooooooooooooo##ss.....", ".........os#oooooooooooo####......", "...........s#oooooooooo##oo.......", ".............##ooooooo###o........", "..............###oooo###..........", "................######............"];
+BMH[15]={r:LB,x:13,y:9};BMH[16]={r:["...s#####WWWWWWWW######............", "...W###WWooooooooWWWW#######s##....", "..os#WWoooo#oo#ooooooWW#ss###s##...", "..##Wo#o#o##o##oo##ooo#sss######...", ".##WW##############o####s#ss##WW#..", ".##W##################ssooss##WWW#.", "#W####################ssoo##WW#WW#.", "WW#######s############ss##ssWWo###s", "W######s####s#oooo#o####ss#sWWo#WWo", "####s###o#osooooooooo###ss###Wo#WWs", "###s#s#osooooooooooo############WWo", "##ssooooooooooooooooo########WW#WWs", "##sooooooooooooooooo#########WWW###", "##soooooooooooooooooo#########WW##.", "#ssoooooooooooooooooo#############.", "#sooooooooooooooooooo#############.", "#sooooooooooooooooooo#############.", "#sooooooooooooooooooo#s###########.", "#soooooooosoooooooooos############.", "#sooooooooooooooooooos#s##########.", "#soooooooooooooooooooo#os#########.", "##oooooooooooooooooooos#os########.", "##ooooooooooooooooooooos#s########.", ".#oooooooooooooooooooooos#s#######.", ".ssoooosooooooooooooooooos##s#####.", ".soooosooooooooooooooooooos##ss##..", ".sooooooooooooooooooooooooo#s####..", ".soooooooooooooooooooooooo#soo###..", ".sooooooooooooooooooooooooo#o####..", ".ssooooooooooooooooooooooooo#####..", "..soooooooooooooooooooooo########..", "..soooooooooooooooooooooo#s#####o..", "...sooooooooooooooooooooo#s#####...", "...soooooooooooooooooooo#so#####...", "....sooooooooooooooooooo#so####....", ".....oooooooooooooooooo#soo####....", ".....sooosooooooooooooooooo###.....", "......soooooooooooooosooooo##W.....", "......#soooooooooooosoooooo##......", ".......soooooooooo#soooooos##......", ".........oooooo##ssooooooos........", "...........####sssooooooo..........", "............ssssooooooo............", "..............s...................."],x:22,y:9};BMH[17]={r:[".....#######W#WW##o#o#o##Wo#W######.......", "....#######Wo#Wo###o#o###Wo#Wo######......", "...######W#Wo##oo###o###Wo##Wo#W####W.....", "..###W##Wo##oo#WWWWWWoWWWo#Wo##Wo####WW...", ".W#W#####Wo#WWoooo#####ooooWo#Wo######W#..", ".#W#######WWoo#############oooo##########.", ".#########Wo#################oo##########.", ".########Wo###################oo#########.", "#########o##W#W#############s##o#########.", "###########WWW#W#########################.", "#######Wo##W#W##############s###oo#######.", "Wo#####o##W#######s##s##s###s####o#####Wo#", "o#Wo#Wo##############s##s###o#####oo#Wo#o#", "##oo#o###########s#####so#s#o######o#oo###", "W##########s####s###s##s##o#os##########W#", "#WW##Wo########s###o##so#s#ooo####Wo###W#W", "W####oo######so###o##so#sooooos###oo######", ".##########so###so##soooooooooss#########.", ".#####W###soooooooosooooooooooos##o######.", ".#####oo#sooooooooooooooooooooos#oo######.", ".######o#oooooooooooooooooooooos#o#######.", ".########ooooooooooooosoooooooos########..", ".########oooooooooooossoooooooos########..", ".s#######oooooooooooossoooooooos#######s..", ".#s######oooooooooooosooooooooss######s#..", "..ss#####oooooooooooosooooooooss#####ss...", "..s###oo##ooooooooooossooooooos##oo###s...", "..s####oo#ooooooooooossooooooos#oo####s...", "..s#####o#oooooooooooosooooooos#o#####s...", "...#######oooooooooooosooooooss#######s...", "...####Wo#oooooooooooooooooooss#oo####....", "...##WWo###oooooooooooooooooos###ooo##....", "...#WW#####oooooooooooooooooss#####oo#....", "....W#######oooooooooooooooos#######Wo....", "....o#####W#oooooooooooooooss#######WW....", "....######Ws#oooooooooooooss#s#######.....", ".....###o#Ws##oooooooooooos##ss######.....", "......o#o#WWs##oooooooooos##sWs#o####.....", ".......#o#WWs#o#oooooooos###sWs#o#oo......", ".......#o#WWs##o##oooos##s##WWs#o##.......", "........o#WWWs#oos#####sss#sWs##o.........", ".........o#WWs##ooossssss##WWs##..........", "...........#WWs#oooooooos#WWs##...........", ".............WW##oooooos##WWs.............", "..............WW##ooooos#WW...............", "................W##ooos#W................."],x:12,y:7};
+EB[4]=[["..####...", ".....###.", ".......##", ".........", "######...", ".##W###..", "..W##WW..", "........."],[".....###.", "...###...", "..##.....", ".........", "...#####.", "..#W###..", ".#W##W...", "........."],-10,2,-3];
+function bm(ctx,rows,x0,y0,C){rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch!='.'){ctx.fillStyle=ch=='W'?C.hi:ch=='s'?C.sh:ch=='o'?C.sk:C.ik;ctx.fillRect(x0+i,y0+j,1,1)}}))}
+const N=['<path class="l" d="M0 -6V2L-3 3"/>','<path class="l" d="M-5 3L-3 4H3L5 3M0 -6V3"/>','<path class="l" d="M-1 -8V4L-4 5H3"/>','<path class="l" d="M0 -6Q3 0 3 3L-3 4"/>','<circle class="l" cy="2" r="2.5"/><path class="l" d="M0 -6V-1"/>'];
+const MO=['<path class="k" d="M-6 -1H6V1H-6Z"/>','<path class="l" d="M-7 -2Q0 4 7 -2"/>','<path class="l" d="M-7 2Q0 -4 7 2"/>','<path class="k" d="M-5 -2H5V3H-5Z"/><rect class="w" x="-3" y="-2" width="6" height="2"/>','<path class="k" d="M-9 -3Q-4 -6 0 -2Q4 -6 9 -3Q4 1 0 -1Q-4 1 -9 -3Z"/><path class="l" d="M-3 3H3"/>'];
+EB[2]=[[".......", ".......", "###....", "..##...", ".......", ".###...", "##W##..", ".W##W.."],["...#####..", ".###......", "##........", "..........", "..#####...", ".###W####.", "..#W##WW..", ".........."],-8,1,-3];
+EB[3]=[[".###....", "....##..", ".....##.", ".####...", "###W##..", ".#W##W#."],["...###..", ".##.....", "##......", "..####..", ".#W####.", "#W##W#.."],-9,3,-3];
+N[3]={r:[".s....", ".#s##.", "..ss.."],x:-5,y:0};N[2]={r:[".#s#s.", "..#s.."],x:-2,y:0};
+MO[2]={r:[".##s##.", "..sss.#", "..s##.."],x:-4,y:-4};MO[0]={r:["s##s##s", "..sss..", "..###.."],x:-3,y:-6};
+BMH[18]={r:["..s#s##oo#os#WWo#WW#W##oWo#ss#ss#o..", "..####o##ss#WW##WWWWWWW##Wo##s##os..", "..o##o##s##WW#WWWWW##oWo##Wo##s###..", "..##os#s#s#W##oWWW#WW#oWo##W#s##so..", ".#s#o##s###W##WWWo#WW#Wo###o###s##s.", ".o#os###WWoW#o#WoWWWo######WoWo##o#.", ".##os#WW###oW#W#WoWoW#o#o##o##Wo###.", ".W#o#W####oWoWoWoW#W#o#########W##W.", ".oW##W#o#o#oWo#oWoW###W##oWo###o#W#.", ".#o#W#o#oWoWoWo#oWoWoWo#o##Wo#o#W##.", "Wo##Wo#o######Wo#oWo#o#oW######oW##o", "o###oWo#WWWWWW###WoWoWo##ooooo#Wo#oW", "WoW##o#Wo#####WWo######oo####o#o##Wo", "oWoW#W#W#ooooo###oooooo##ssss#o###oW", ".oWo##W#ooooooooo######sssoos#o##oW.", ".WoWo#W#oooooooooooosssoooooss#o#Wo.", "..Wo#W#oooooooooooooooooooooos#o#o#.", "..oW#o#ooooooooooooooooooooooss##Wo.", "..Wo#o#oooooooooooooooooooooo#s###..", "...W##oooooooooooooooooooooooss##W..", "...WW#oooooooooo#ooooooooooooss#WW..", "....W#ooooooooooooooosoooooooss#oW..", "....W#oooooooooosoooosoooooooss#W...", "....o#oooooooooosoooosoooooooss#o...", "....W#ooooooooooooooossooooosss#W...", "....o#ooooooooooooooosoooooooss#o...", "....W#ooooooooooooooosoooooooss#W...", "....o#ooooooooooooooossooooooss#o...", ".....#oooooooooooooooosoooooos#oW...", ".....##ooooooooooooooosoooooos#W....", ".....##oooooooooooooooooooooos#o....", ".....o#oooooooooooooooooooooos##....", ".....o#ooooooooooooooooooooos#oo....", ".....#o#oooooooooooooooooooos##o....", ".....oo#oooooooooooooooooooos###....", ".....oo##oooooooooooooooooos#oo#....", "......###oooooooooooooooooos#oo.....", "......##o#oooooooo###ooooos#W##.....", "......##oosoooooooooooooos##W#s.....", "......##ooosoooooooooooss#s#W##.....", ".......W#ooo#oooooooooos#s#WWo......", ".......W#oooo##ooooooos#ss#Woo......", ".......W#ooooos##oooo##ss#WWoo......", "........#ooooooss#####sso#Woo.......", ".........#ooooooosssssso#WWo........", "..........ooooooooooooo#WWoW........", "...........ooooooooooo#WWoo.........", "............oooooooo##WWoo.........."],x:14,y:7};BMH[19]={r:["......#ssss####WoW#WWW#Woo#ssoo......", ".....ss###s###WWoo#Wo######ssoo#.....", ".....###ss#WWo#o#############s#s#....", "....s##s#s#Woo########W#W###ss#ss#...", "...#s#ss#s#oo##########W#WW#####Wo#..", "...##ss#######W#W########W#####WW##W.", "..ss###ss######W##W##############WW#s", "..###sss#####WW##################WW##", "..#WW#######WW####o####o##o########ss", ".#WWW############o####oo##o#########.", ".#WW#######W#########oo##o#o##o####o.", ".o##WW##############ooo#ooo##oo####o.", ".o#WWW########o###oooo#oooo#oooo##o#.", "oo###########oo##oooo#oooo#ooooo##o#.", "o##WWW######oo#ooooooooooooooooo##oo.", "#WW#WW#####oo#oooooooooooooooooo##o..", "W#WW#######oooooooooooooooooo##s#s#..", "W#WW#######ooooooooooooooooo#ooo#ss..", "W##########oooooooooooooooooooooos#..", "###########oosoooooooooooooooooooss..", ".#########ooooooooooooooooooooooos#..", ".#ooo#####ooooooooooooooooooooooos...", ".#o##o###oooooooooooooooooooooooos...", ".#o#s####oooooooooooooooooooooooos...", ".#os#####oooooooooooooooooosoooo#s...", ".#os#####oooooooooooooooooosoooo#s...", ".##os####oooooooooooooooooosoooo#s...", "..#ooss###oooooooooooooooooosooo#....", "..##oo##s#oooooooooooooooooooooo#....", "...##oo#soooooooooooooooooooooo##....", "....#####oooooooooooooooooooooo#s....", "....#####oooooooooooooooooooooo##....", ".....##W##ooooooooooooooooooooo#.....", ".....##W##oooooooooooooooooooo#s.....", "......#W###ooooooooooooooooooo#s.....", ".......##so#ooooooooooooooooo#ss.....", "........#sooooooooooooooooooo##......", ".........#ooosooooooooooooooo#s......", "..........oooosooooooooooooo#s#......", "...........ooooss#oooooooooo##.......", "............ooooss###oooooo#.........", "..............oooosss######..........", "................oooosssss#...........", "..................o.................."],x:9,y:7};
+EB[5]=[["#.###..", "....###", "......#", "..###..", "######.", ".#W####"],["...###.", ".###...", "##.....", "..###..", ".######", "##W###."],-9,4,-3];
+EB[6]=[["..#####..", ".......##", ".........", "..#####..", ".#W###W..", "........."],["..#....#", "......##", "..#####.", ".#W##W.#", ".......#", ".......#"],-9,2,-3];
+N[5]={r:[".#..#s.", ".s##ss.", "...ss.."],x:-1,y:0};N[6]={r:["...#s.", ".s#s..", ".ss...", "......", "...#.."],x:1,y:-2};
+MO[5]={r:[".##s##.", "#sWsss#", "..sss.."],x:-2,y:-5};MO[6]={r:[".####ss.", "..sWss..", "....##.."],x:-2,y:-6};
+N[4]={r:["...s.", "...ss", "...ss", "...ss", "....s", "....s", ".s..#", "ss##s", ".sss."],x:-1,y:-5};MO[3]={r:["#s##s##", ".sWsss.", "..sss..", "...##.."],x:-3,y:-3};
+// 仕女零件左右對調：頭 15/17/19（16/18 為原方向）、眼 2（眼 1 左右對稱，眼 3/4/5 為原方向）、鼻 4/5/6（頭 16、眼 2、鼻 2/3、口 6 已另行對調；眼 1 與其餘口本就左右對稱）
+const flipH=b=>{const w=Math.max(...b.r.map(r=>r.length)),rs=b.r.map(r=>r.padEnd(w,'.')),cs=[];
+  for(let j=14;j<34&&j<rs.length;j++){let best=[0,0];for(const m of rs[j].matchAll(/o+/g))if(m[0].length>best[1]-best[0])best=[m.index,m.index+m[0].length];cs.push((best[0]+best[1]-1)/2)}
+  const c=cs.reduce((a,v)=>a+v,0)/cs.length;b.r=rs.map(r=>[...r].reverse().join(''));b.x=Math.round(b.x+2*c-(w-1))};
+[15,17,19].forEach(i=>flipH(BMH[i]));
+
+// ---- 仕女美顏校正：各頭型的五官對位（dx 水平、ey/ny/my 眼/鼻/嘴高度）與左右朝向（fl：1＝該零件左右翻轉） ----
+const fE=e=>[mir(e[1]),mir(e[0]),-e[3]-e[1][0].length,-e[2]-e[0][0].length,e[4]];
+const fO=o=>{const w=Math.max(...o.r.map(r=>r.length));return{r:o.r.map(r=>[...r.padEnd(w,'.')].reverse().join('')),x:-o.x-w,y:o.y}};
+const LAD={
+  15:{dx:-2,ey:0,ny:0,my:0,fl:{n2:1,n4:1,n5:1,n6:1}},
+  16:{dx:2,ey:0,ny:0,my:0,fl:{n2:1,n4:1,n5:1,n6:1}},
+  17:{dx:-2,ey:0,ny:0,my:1,fl:{n2:1,n4:1,n5:1,n6:1}},
+  18:{dx:0,ey:0,ny:1,my:2,fl:{n2:1,n4:1,n5:1,n6:1}},
+  19:{dx:-3,ey:0,ny:0,my:0,fl:{n2:1,n4:1,n5:1,n6:1}}};
+const LES={1:-2};
+const lad=s=>s.h>14?LAD[s.h]:{dx:0,ey:0,ny:0,my:0,fl:{}};
+
+// ink, skin, shade, hi, bg
+const PAL=[['FC 橙褐',['#1b1008','#f6c58a','#c8741e','#fff4dc','#8a4a12']],['Game Boy 綠',['#0f380f','#9bbc0f','#6c8c1a','#cfe27a','#306230']],['黑白',['#000','#fff','#999','#fff','#444']],['CGA 粉青',['#000','#ffa0ff','#ff55ff','#fff','#00aaaa']],['琥珀螢幕',['#1a0b00','#ffb000','#a86400','#ffd77a','#2a1400']]];
+const D={h:0,e:0,n:0,m:0,p:0,d:1,ws:100,es:0,ey:0,ny:0,my:0,fs:100};
+MO[7]='<path class="k" d="M-4 0Q-2 -2 0 -1Q2 -2 4 0Q0 3 -4 0Z"/>';MO[8]='<path class="l" d="M-3 0Q0 3 3 0"/><path class="l" d="M-1 3H1"/>';MO[9]='<path class="l" d="M-5 -1Q0 3 5 -1"/><path class="l" d="M-2 2.5Q0 4 2 2.5"/>';
+const up=(s,n)=>{const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));return Array.from({length:5},(_,t)=>Array.from({length:n},(_,i)=>{const p=t*n+i;return b[p>>2]>>(6-2*(p&3))&3}))};
+const ELD={0:{h:up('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',2304),e:up('Aqqqqqq/QAqqqqADQgCoqAC/gqAqADqvRKsKg+qviADyrAAPJEEyqEEvEqqyq6qvAqqvvqq/Qiqqqqq/QqKqqIj/Qqgqguq/RCsKj6oPhIDCrwAvFKAyrAKvEqqiqqq/AIqqqqIPgAKqqiAMQgCoqAAzgrAqAAP/RKwKgP6viIACqAA/JJASqQGvEqqyqqq/Aqqqqqq/ggqqqqC/QqCoqAr/gqwqADq/RKsKg+qviAAyoAKvJBACrEA/Eqqyr6q/AgqqqqgPQAKqqgADQjCIgD8zQqwyA/qvQAAKvwArRBAyrBBDEEEiqEFPEqqiq6qv',192),n:up('IqrKqOq/EqqKqjrvIqqK6qqrEqoqiqqrIqoqsqqriKooMKqvBKjD/yq/iKsMCsq/EqqKrqqvEqoqq6q/IqoqiqqrEqoqoqqrIqoqoqqrwqoqAKqrAqjA/yqrzKwMArqvIqqKq6qvEqqKquqrIqoKqqqrEqoqjqqrIqoqo6qrQqoqAOqsAqqA/uqzTKqj6rr/CqqKqKrvCqqKqgqvCqoqqqqsCqoqiqq8IqiqsqqzAKiqsKrPBCgoDys/CPoAAsq/IqqKqsy/EqoqqqqvIqoqoqqvEqiqqKqvIqiqCCqvyKIoAMq/BKqAP/L/yKoMA66/',192),m:up('AKoDAL6/ACgKgC6/ASgCAg6/CAgqqA68JAigDo7wkACoOorAQECoqosAAECoKoAMEEAgCgAPVNAAAAM8VBAAAADxVTQAIzLFVU0QACgQ1VNEREAFNVQUAABVAVQAFVEAAAACADq/MIAqgAA/wKgCAq6/CCiqqA6/JCqqqoq8kAiwOqq8QEiszorzAECgKovPEMgACgw/1NIAAAD8VDKAAAOxVTSAAz6F1U0AACgQ1VNABEAFNVQQAABVAVQAFfMAAKqqqqq/MKqqqqq/wCrDA6q/CCqqqOq/JAqgKqq8kAqvyqrwQEKqqqrDAECqqqsPEMiqqqA/1NIqqgP8VBAAAD/xVTQr//rH1UUAACgQ1VFFV8AFNVQUFcBVAVQQ1fMAAKgAADqwMCAAAAqMwAACAAIDAAAqqACAIACwDoAAkAI8PgAAQACgioAAAAAgAgAAAAAAAAAAQAAAAAAAQAAAAAAAUAAAAAEDUQAAAAAA1AAAAEAFNEAAABBVAQAAAREAAKAAAACzMAAMAAAPwgACAAPzAAAKiAAPJCwgAIP8kAisPgi8QECoqorwAAKoqoIAEAKgKoADVACACgAMVBAAAAABVRAAAABF1UAAAAQQ1VEAAAAFNVQQAABVAVQAAREA',384)},2:{h:up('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',2304),e:up('IqqqqqjwACKqIAA8CAqqgCAzIzKqr4iPiqyqvqq/gA8qwCr/gqMqyoD/Kq8quqr/IqqqqqjxAKqqqoM8AAiooAAzIgCoAAzPCrCqAyv/wAMqwAA/BBAqxBT/Kq8quqv/IKq6qgjxCiKLIKM8KoOiwqr/KqCqv6v/Cqyqrqr/yAsqsAqPABMqgFCzKq8quqr/Iq6rqqjxACOsogA8CAiiACvzKrKo/q//Cqyq+qr/AAMqwAD/AQQrxBL/Kqsq6qr/IqqqqqjwACqqoAA8CKqqqqMzIqqqrqvPCriqvqr/AA8qsAq/BBMqxBC/Kq4quqr/',192),n:up('KrCqjqs/KoiqoKivKqKqqqqjKqKrqqqjKqKqOqqjKqKqDqqPioKAYqo/ioQVWKr/KrCqjqs/CsiqoqyvKiKqqM6vKqKoqqijKoqqOqqjKgqqAqqPCMKgYyoPy4QFWPr/KqCqjqs/KoiqoKz/KqKoqqqzKqKrKqqjKoqqyqqjKoqqzqqPCoKwI6o/yoQBWKr/KqCqiqsvIoyqo6yvKqKoqiqjKqKqKqqjKqKqOqqjKqKADqqPCoQVY6o/CoVVWKj8KqCqjqs/KoKqoKz/KqKqiqrjKoqqoqqjKoqqo6qjKqKgA6qPyoQBaOo/CoVVWKv/',192),m:up('CoVFWKr/CoUhFir/ChEARirzEhSqAYvwEhKqoIvIFAsDqgPIGIrA6qMShQoOqLxYhUgiqDFQElEYiEUYCkFREVWIEVUYVVWAKSVVVZqoCKVVmZiiCYZVkSoKIhJYiIiIChVVViqMCFRVVoqCAFUEVYoGEWIiFWCUEUiohWJYFYj+CWVYFYEDCFmSxRUQUlUYCVVFVhVgGVVVVVYoBZIVVZJIJJlZlVKAKElZoZIgCEYRoiCBCIIhIioFECIgSEgECBWFVgvPAVYiFaA/BRIAiFj/wGCqAgL/AgIDoAL8wjqA6rL8ADqiqrLxwK4iqrvxCCoEqsvECAhEKq8ECEFFirwRCEVZYIMRCESZSAxFIRKUYDxFIRIYA/EVIUCIj4UUChWFWK//DhYhVir8DFYBViryDFioVYrwDFD8hYrEEGgDFWLIEWCAIWISFYISiURoxpBUglFQCkFRBGGIBEVmFVWBElVWRVSBEZFVFWYFAZVlVmgFBGZpZkgVESZoSqBUChWFWKr8ChYRFiryCFIARYrGEVjqAWAYFWMDsVlYFU7M7FVYFQiCqwVqBUoKqMVIxEgSqBVgAWEUiFGABEVREVSMAFUVVWABABlVVigxAFlVZiAFAEWZZCAVARGZiIhU',384)},1:{h:up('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',2304),e:up('KqqqqqvwACqqoAD8KAqqgCv/KrKoP6r/yqyq+qq/AA8qsAr/yQMqxQD/Kqoqqqq/KqqqqqrwAKqqqoD8KCrrqCr/KgLooOv8CsCqA6r/yrMqs6o/yAAqwAKPKqsquqr/Kqqqqqv8Kqqqqqv/CgqqgKL/KsKqA6+/Cryqvqj/yC8q8Ko/AAMqgAK/Kqsquqq/IKqqqiLwAAuugADMCACgAA8/KoCoAqv/CACqAAD/wBIq8RE/CQQquQa/Kqsqrqr/KqqqqqvwICqqoAP8KgKqAKs/KsCoDqr/CrCqvqr/gAMqsAD/CQQqxBL/Kqsquqq/',192),n:up('Kqiqiqq/KqiqrOq/Kqiqqqq/KqKq6qq/KqKqKqq/KqKCyqq/Kqg/vqrPKqgwq6s/Kqiqrqs/I6yrqOD/KqKrKqr/KqKqiqq/KqKqiqqvKqKgMqqvKqgD/6qPKqgw6uo/Kqyqjqr/KriqoKv/Kqiqq+q/KqKoqqq/KqKqKqq/KoKqCqq/KrKg8qr/KrgAL6v/Kqyqq6q/KqiqqqqvKq6q6qqvKrqqOqqvKrqqjqqvKrKArqqvKrCML6qvKuAAy+qPKqyqjqq/KqiqqOq/Kqiqqqq/KqKq6qq/KqKqOqq/KqKqCqq/KqKA/qq/Kqg/q6q/',192),m:up('yqAgCqr/CqCoAqr/yoAgAqr/AoKqgKr84oKqoKr8DIoDoKr/4IqA6Kv/DioKqKs/4AqKqqz8AAqCqoP8wAIIiA/xAAQCAP7xABAAD/rFABIA/+rFABCC/qoVABCCqqhUKqIICqr/yoCiAKr/ygAAACr/yLKqgoL8yooDqDr8yrrM6rr/wqqLqqr/8qoCqqv/wKqCqqv88yoAqqP8wMoMCg/xALADAP/xAKAAD4/FACIA4C/FAACACr8VABCCq/xUCqAwCqrwyoCoAqrMCoAAAKrwEgKqgKIwAgIDoCMwwArM4AMAAEoCqAAAAQIKoAABAAACgABAwAAAAAAEAAAEAAABEAQAABABABAABBAFEAEAEAQBBBABEAQVABBAAFBUCogAIqo/ygCgACr/AAgwgAr/wqKqAqr8DLKqo6r8wLoCq6r/DKr8qqvzwKqvqqvPDCqqqq88wCqqqrz8AAqqqsPxAAKqrD/xABAAAP7FABA///rFABCv/6oVABCqqqhUCqqqqqr/iqqqqqr/CqAgK6r/sqKqgOr8Eq6qqOr8sKoDqqr/GKqA6qv/sSqOqqs/GAqKqqz8sAoCqoP8AAIIiA/xAAQCAP/xABAAD+vFABIA/qvFABCC6qsVABCCqqhU',384)}};
+const tl=(ctx,px,w,x0,y0,C)=>{const cs=[C.ik,C.hi,C.sk,C.sh];px.forEach((v,i)=>{ctx.fillStyle=cs[v];ctx.fillRect(x0+i%w,y0+(i/w|0),1,1)})};
+const FM=[1,6,7,8,9],LE=[1,2,3,4,5],LN=[2,3,4,5,6],pk=a=>a[Math.floor(Math.random()*a.length)],mouths=c=>c==3?FM:c<3?[0,1,2,3,4]:[0,1,2,3,4,5,6];
+const R={h:[0,19],e:[0,6],n:[0,6],m:[0,9],p:[0,4],d:[0,1],ws:[80,120],es:[-6,6],ey:[-5,5],ny:[-5,5],my:[-5,5],fs:[80,120]};
+const SL=[['ws','頭寬'],['fs','五官大小'],['es','眼距'],['ey','眼高'],['ny','鼻高'],['my','嘴高']];
+let S={...D};
+
+// ---- 全 Canvas 繪製：零件路徑 → Canvas2D → 逐像素量化成調色盤 ----
+function shp(ctx,str,C){
+  for(const m of str.matchAll(/<(path|rect|circle|ellipse)\s([^>]*?)\/>/g)){
+    const a={};for(const x of m[2].matchAll(/([\w-]+)="([^"]*)"/g))a[x[1]]=x[2];
+    const v=k=>+a[k]||0;let p=new Path2D();
+    if(m[1]=='path')p=new Path2D(a.d);
+    else if(m[1]=='rect')p.rect(v('x'),v('y'),v('width'),v('height'));
+    else if(m[1]=='circle')p.arc(v('cx'),v('cy'),v('r'),0,7);
+    else p.ellipse(v('cx'),v('cy'),v('rx'),v('ry'),0,0,7);
+    const c=a.class;
+    if(c=='k'){ctx.fillStyle=C.ik;ctx.fill(p)}
+    else if(c=='w'){ctx.fillStyle=C.hi;ctx.fill(p);ctx.lineWidth=1;ctx.strokeStyle=C.ik;ctx.stroke(p)}
+    else if(c=='l'){ctx.lineWidth=1.6;ctx.strokeStyle=C.ik;ctx.stroke(p)}
+    else if(c=='m'&&C.pb){ctx.fillStyle=C.pb;ctx.fill(p)}
+  }
+}
+function paint(cv,s,c=[0,0,64,64]){
+  const ctx=cv.getContext('2d',{willReadFrequently:true}),[ik,sk,sh,hi,bg]=PAL[s.p][1],f=s.fs/100,sx=s.ws/100;
+  const pat=fn=>{const q=document.createElement('canvas');q.width=q.height=2;fn(q.getContext('2d'));return ctx.createPattern(q,'repeat')};
+  const chk=(g,col)=>{g.fillStyle=col;g.fillRect(0,0,1,1);g.fillRect(1,1,1,1)};
+  const pa=s.d?pat(g=>{g.fillStyle=sk;g.fillRect(0,0,2,2);chk(g,sh)}):sh;
+  const C={ik,hi,sh,sk,pb:s.d?pat(g=>chk(g,ik)):0};
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.translate(-c[0],-c[1]);
+  ctx.fillStyle=bg;ctx.fillRect(-20,-20,104,104);
+  const [pt,bk,tp,bd]=H[s.h],ed=pt=='ED',poly=new Path2D('M'+pt.replace(/ /g,'L')+'Z');
+  ctx.save();ctx.translate(32,0);ctx.scale(sx,1);ctx.translate(-32,0);
+  if(ed)tl(ctx,ELD[s.h/5|0].h[s.h%5],48,8,4,C);else if(pt=='BM'){const b=BMH[s.h];bm(ctx,b.r,b.x,b.y,C)}else{
+  shp(ctx,bk,C);
+  ctx.fillStyle=pa;ctx.fill(poly);ctx.lineWidth=1.2;ctx.strokeStyle=ik;ctx.stroke(poly);
+  ctx.save();ctx.translate(32,0);ctx.scale(.75,1);ctx.translate(-32,0);ctx.fillStyle=sk;ctx.fill(poly);ctx.restore();
+  ctx.stroke(poly);shp(ctx,tp,C);shp(ctx,bd,C)}ctx.restore();
+  if(ed&&!s.hm){tl(ctx,ELD[s.h/5|0].e[s.e%5],24,16,20,C);tl(ctx,ELD[s.h/5|0].n[s.n%5],24,16,28,C);tl(ctx,ELD[s.h/5|0].m[s.m%5],24,16,36,C)}else if(!s.hm){const A=lad(s);let e=EB[s.e];if(A.fl['e'+s.e])e=fE(e);ctx.save();ctx.translate(32+A.dx,28+A.ey+ +s.ey);ctx.scale(f,f);bm(ctx,e[0],e[2]-s.es-(s.h>14&&LES[s.e]||0),e[4],C);bm(ctx,e[1],e[3]+ +s.es+(s.h>14&&LES[s.e]||0),e[4],C);ctx.restore()}
+  if(!s.hm&&!ed){const A=lad(s),nn=A.fl['n'+s.n]?fO(N[s.n]):N[s.n],mm=A.fl['m'+s.m]&&typeof MO[s.m]=='object'?fO(MO[s.m]):MO[s.m];[[37+A.ny+ +s.ny,nn,1],[44+A.my+ +s.my,mm,s.h>14?.6:1]].forEach(([y,d,k])=>{ctx.save();ctx.translate(32+A.dx,y);ctx.scale(f*k,f*k);if(typeof d=='object')bm(ctx,d.r,d.x,d.y,C);else shp(ctx,d,C);ctx.restore()})}
+  ctx.setTransform(1,0,0,1,0,0);
+  const im=ctx.getImageData(0,0,cv.width,cv.height),a=im.data,P=PAL[s.p][1].map(rgb);
+  for(let i=0;i<a.length;i+=4){let b=0,m=1e9;P.forEach((q,j)=>{const e=(q[0]-a[i])**2+(q[1]-a[i+1])**2+(q[2]-a[i+2])**2;if(e<m){m=e;b=j}});a[i]=P[b][0];a[i+1]=P[b][1];a[i+2]=P[b][2];a[i+3]=255}
+  ctx.putImageData(im,0,0);
+  if(s.hm){ctx.fillStyle='#e4e0d8';const q=ed?[16,20,24,32]:[19,22,26,30];ctx.fillRect(q[0]-c[0],q[1]-c[1],q[2],q[3])}
+}
+const cv=(o,c=[0,0,64,64])=>`<canvas width="${c[2]}" height="${c[3]}" data-o='${JSON.stringify({o,c})}'></canvas>`;
+const fill=root=>root.querySelectorAll('canvas[data-o]').forEach(e=>{const d=JSON.parse(e.dataset.o);paint(e,{...S,...d.o},d.c)});
+const pool=()=>WL.filter(w=>(w.h/5|0)==(S.h/5|0));
+const NM={h:'頭',e:'眼',n:'鼻',m:'口'};
+const optb=(key,i,c)=>`<button class="opt" data-k="${key}" data-v="${i}" aria-pressed="${S[key]==i}" aria-label="${NM[key]} #${i}"><span class="hd"><i>#${i}</i><b>${pool().filter(w=>w[key]==i).length} 人</b></span>${cv(key=='h'?{h:i,hm:1}:{[key]:i},c)}</button>`;
+function mark(){document.querySelectorAll('#wall .opt').forEach(b=>{const w=JSON.parse(b.dataset.w),k=['h','e','n','m'].filter(x=>w[x]==S[x]).length;b.setAttribute('aria-pressed',k==4);b.querySelector('.no').textContent=k==4?'同臉':'共用 '+k+'/4'})}
+function opts(id,key,idx,c){const el=$(id);el.innerHTML=idx.map(i=>optb(key,i,c)).join('');fill(el)}
+const ORD=['h','e','n','m','p','ws','fs','es','ey','ny','my','d'],OFF={ws:-80,fs:-80,es:6,ey:5,ny:5,my:5};
+const clamp=(k,v)=>Math.min(R[k][1],Math.max(R[k][0],v));
+function enc(s){const a=ORD.map(k=>s[k]+(OFF[k]||0)),d=ORD.map(k=>D[k]+(OFF[k]||0));let n=a.length;while(n>5&&a[n-1]==d[n-1])n--;return a.slice(0,n).join('-')}
+function load(){const q=new URLSearchParams(location.search);
+  if(q.has('h'))for(const k in D)if(q.has(k)){const v=Math.round(+q.get(k));if(!isNaN(v))S[k]=clamp(k,v)}
+  const hs=location.hash.slice(1);
+  if(/^\d+(-\d+)+$/.test(hs))hs.split('-').forEach((x,i)=>{const k=ORD[i];if(k)S[k]=clamp(k,+x-(OFF[k]||0))})}
+function link(){return location.href.split(/[?#]/)[0]+'#'+enc(S)}
+function save(){const c=enc(S);try{history.replaceState(null,'',location.pathname+location.search.replace(/.*/,'')+'#'+c)}catch(e){}
+  $('#url').value=link();$('#code').textContent=`組合代碼 ${c.split('-').slice(0,5).join('-')}（基本組合共 2,475 種）`}
+const rgb=h=>{h=h.slice(1);if(h.length==3)h=h.replace(/./g,'$&$&');return[0,2,4].map(i=>parseInt(h.substr(i,2),16))};
+let WL=[],WK='';
+const DIST={0:[[8,10,10,8,8],[7,9,9,8,11],[7,9,9,9,10],[7,9,9,10,9]],1:[[11,11,11,11,5],[11,11,10,8,9],[11,9,10,9,10],[11,9,8,11,10]],2:[[7,6,4,4,3],[5,5,5,5,4],[4,5,6,4,5],[4,4,5,5,6]]};
+const mk=()=>{WL=[];for(let i=0;i<12;i++)WL.push({h:15+r(0,4),e:pk(LE),n:pk(LN),m:FM[r(0,4)]});
+  const ex=a=>a.flatMap((n,i)=>Array(n).fill(i)).sort(()=>Math.random()-.5);
+  [0,1,2].forEach(k=>{const [H_,E_,N_,M_]=DIST[k].map(ex);H_.forEach((h,i)=>WL.push({h:k*5+h,e:E_[i],n:N_[i],m:M_[i]}))})};
+function renderWall(){const el=$('#wall');el.innerHTML=pool().map(c=>`<button class="opt" data-w='${JSON.stringify(c)}' aria-label="載入這張臉"><span class="hd"><i class="no"></i></span>${cv({...c,ws:100,fs:100,es:0,ey:0,ny:0,my:0})}</button>`).join('');fill(el)}
+function update(){
+  const P=PAL[S.p][1],c=Math.floor(S.h/5),b=c*5;
+  if(c==3&&!FM.includes(S.m))S.m=FM[0];if(c!=3&&S.m>6)S.m=1;if(c<3)['e','n','m'].forEach(k=>{if(S[k]>4)S[k]=0});if(c==3){if(!LE.includes(S.e))S.e=LE[0];if(!LN.includes(S.n))S.n=LN[0]}
+  paint($('#pv'),S);
+  $('#hs').innerHTML=`<div class="tabs">${CAT.map((n,k)=>`<button class="tab" data-cat="${k}" aria-pressed="${k==c}">${n}</button>`).join('')}</div><button id="rnd">隨機（本類）</button><div class="opts">${[0,1,2,3,4].map(j=>optb('h',b+j,c<3?[8,4,48,48]:undefined)).join('')}</div>`;fill($('#hs'));$('#rnd').onclick=rnd;
+  const wk=S.p+'_'+S.d+'_'+c;if(wk!=WK){WK=wk;renderWall()}
+  mark();
+  const L=[0,1,2,3,4],LEs=c<3?L:LE,LNs=c<3?L:LN;opts('#es','e',LEs,c<3?[16,19,24,10]:[16,20,32,16]);
+  opts('#ns','n',LNs,c<3?[16,27,24,10]:[18,24,28,24]);
+  opts('#ms','m',mouths(c),c<3?[16,36,24,16]:[16,36,32,22]);$('#mn').textContent=mouths(c).length+' 種';$('#en').textContent=LEs.length+' 種';$('#nn').textContent=LNs.length+' 種';
+  $('#pal').value=S.p;$('#dth').checked=!!S.d;
+  save();
+}
+$('#pal').innerHTML=PAL.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join('');
+$('#pal').onchange=e=>{S.p=+e.target.value;update()};
+$('#dth').onchange=e=>{S.d=e.target.checked?1:0;update()};
+document.addEventListener('click',e=>{
+  const o=e.target.closest('.opt'),t=e.target.closest('[data-cat]');
+  const w=e.target.closest('[data-w]');
+  if(w){Object.assign(S,JSON.parse(w.dataset.w),{ws:100,fs:100,es:0,ey:0,ny:0,my:0});update()}
+  else if(o&&o.dataset.k){S[o.dataset.k]=+o.dataset.v;update()}
+  if(t){S.h=+t.dataset.cat*5+S.h%5;update()}
+});
+const r=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function rnd(){const c=S.h/5|0,L=c<3?4:6;S={...S,h:c*5+r(0,4),e:c==3?pk(LE):r(0,L),n:c==3?pk(LN):r(0,L),m:c==3?FM[r(0,4)]:r(0,L),ws:100,fs:100,es:0,ey:0,ny:0,my:0};update()}
+let LI=0;const LP=[[15,4,4,1],[16,2,3,7],[17,3,2,8],[18,5,5,9],[19,5,6,6]];
+$('#lady').onclick=()=>{const q=LP[LI++%LP.length];S={...D,h:q[0],e:q[1],n:q[2],m:q[3],p:S.p,d:S.d};update()};
+$('#rst').onclick=()=>{S={...D,p:S.p,d:S.d};update()};
+$('#cp').onclick=async()=>{const u=link();try{await navigator.clipboard.writeText(u);$('#cp').textContent='已複製'}catch(e){$('#url').select();document.execCommand('copy');$('#cp').textContent='已複製'}setTimeout(()=>$('#cp').textContent='複製連結',1500)};
+$('#png').onclick=()=>{const o=document.createElement('canvas');o.width=o.height=512;const x=o.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage($('#pv'),0,0,512,512);o.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='face.png';a.click()})};
+$('#shuf').onclick=()=>{mk();WK='';update()};
+$('#url').onfocus=e=>e.target.select();
+mk();load();update();
+addEventListener("hashchange",()=>{S={...D};load();update()});
+</script>
+</body>
+</html>
